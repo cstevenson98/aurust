@@ -59,9 +59,9 @@ impl SoundFilePlayer {
         match &self._playback {
             Playback::Loaded { transport, .. } => match transport {
                 Transport::Playing => "Playing",
-                Transport::Paused => "Paused",
+                Transport::Paused => "paused",
             },
-            Playback::Idle => "Idle",
+            Playback::Idle => "idle",
         }
     }
 
