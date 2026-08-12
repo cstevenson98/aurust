@@ -36,7 +36,9 @@ impl SoundFilePlayer {
             None => Playback::Idle,
             Some(path) => {
                 // If a source path is provided, open the file and append the source to the player.
-                let file = File::open(path)?;
+                let file = File::open(path).map_err(|e| {
+                    io::Error::new(e.kind(), format!("failed to open '{path}': {e}"))
+                })?;
                 // Fully decode the file into a source.
                 let source =
                     Decoder::try_from(file).map_err(|e| io::Error::other(e.to_string()))?;
@@ -59,9 +61,9 @@ impl SoundFilePlayer {
         match &self._playback {
             Playback::Loaded { transport, .. } => match transport {
                 Transport::Playing => "Playing",
-                Transport::Paused => "paused",
+                Transport::Paused => "Paused",
             },
-            Playback::Idle => "idle",
+            Playback::Idle => "Idle",
         }
     }
 

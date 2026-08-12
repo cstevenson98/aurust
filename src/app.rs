@@ -1,10 +1,9 @@
-use std::io::{self, Error, Result};
-
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
 use ratatui::{
-    DefaultTerminal, Frame,
     layout::{Constraint, Layout},
+    DefaultTerminal, Frame,
 };
+use std::io::{self, Error, Result};
 
 use crate::sound_file_player::SoundFilePlayer;
 use crate::widgets::{FileManager, FileWidget, PlayerPanel};
@@ -22,7 +21,8 @@ impl App {
             exit: false,
             sound_file_player: SoundFilePlayer::new(Some(
                 "wavs/hindrance-of-a-fish.wav".to_string(),
-            ))?,
+            ))
+            .map_err(|e| io::Error::new(e.kind()))?,
             file_widget: FileWidget::new("wavs".into()),
             player_panel: PlayerPanel::new(),
         })
