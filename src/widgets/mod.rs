@@ -1,5 +1,6 @@
-pub mod dir_file_list;
+pub mod file_manager;
 pub mod player_panel;
 
-pub use dir_file_list::DirFileList;
+pub use file_manager::FileManager;
+pub use file_manager::FileWidget;
 pub use player_panel::PlayerPanel;

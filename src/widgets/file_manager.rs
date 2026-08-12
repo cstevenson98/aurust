@@ -7,26 +7,23 @@ use ratatui::{
 };
 
 /// Selectable list of files in a directory.
-pub struct DirFileList {
-    dir: PathBuf,
+pub struct FileManager {
+    root_path: PathBuf,
     #[allow(dead_code)]
     files: Vec<PathBuf>,
-    #[allow(dead_code)]
-    list_state: ListState,
 }
 
 #[allow(dead_code)]
-impl DirFileList {
-    pub fn new(dir: PathBuf) -> Self {
+impl FileManager {
+    pub fn new(root_path: PathBuf) -> Self {
         Self {
-            dir,
+            root_path,
             files: Vec::new(),
-            list_state: ListState::default(),
         }
     }
 
     pub fn dir(&self) -> &Path {
-        &self.dir
+        &self.root_path
     }
 
     pub fn select_next(&mut self) {}
@@ -36,9 +33,25 @@ impl DirFileList {
     pub fn selected_path(&self) -> Option<&Path> {
         None
     }
+}
+
+#[allow(dead_code)]
+pub struct FileWidget {
+    list_state: ListState,
+    file_manager: FileManager,
+}
+
+impl FileWidget {
+    pub fn new(root_path: PathBuf) -> Self {
+        Self {
+            list_state: ListState::default(),
+            file_manager: FileManager::new(root_path),
+        }
+    }
 
     pub fn render(&mut self, frame: &mut Frame, area: Rect) {
-        let block = Block::bordered().title(format!("Files: {}", self.dir.display()));
+        let block =
+            Block::bordered().title(format!("Files: {}", self.file_manager.root_path.display()));
         frame.render_widget(Paragraph::new("").block(block), area);
     }
 }
