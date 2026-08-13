@@ -7,8 +7,6 @@ use std::{
 
 use ratatui::widgets::ListState;
 
-use crate::widgets::file_manager::ActivateResult::Navigated;
-
 use super::file_list::FileList;
 
 /// Selectable list of files in a directory.

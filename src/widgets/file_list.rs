@@ -1,9 +1,10 @@
+use std::path::{Path, PathBuf};
+
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
     widgets::{Block, List, ListItem, ListState, StatefulWidget},
 };
-use std::path::{Path, PathBuf};
 
 pub struct FileList<'a> {
     pub root: &'a Path,
