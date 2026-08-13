@@ -1,34 +1,29 @@
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
 use ratatui::{
-    layout::{Constraint, Layout},
     DefaultTerminal, Frame,
+    layout::{Constraint, Layout},
 };
-use std::io::{self, Error, Result};
+use std::io::Result;
 
 use crate::sound_file_player::SoundFilePlayer;
-use crate::widgets::{FileManager, FileWidget, PlayerPanel};
+use crate::widgets::{FileBrowser, PlayerPanel};
 
 pub struct App {
+    /// whether the application should exit
     exit: bool,
     sound_file_player: SoundFilePlayer,
-    file_widget: FileWidget,
-    player_panel: PlayerPanel,
+    files: FileBrowser,
 }
 
 impl App {
     pub fn new() -> Result<Self> {
         Ok(Self {
             exit: false,
-            sound_file_player: SoundFilePlayer::new(Some(
-                "wavs/hindrance-of-a-fish.wav".to_string(),
-            ))
-            .map_err(|e| io::Error::new(e.kind()))?,
-            file_widget: FileWidget::new("wavs".into()),
-            player_panel: PlayerPanel::new(),
+            sound_file_player: SoundFilePlayer::new(None)?,
+            files: FileBrowser::new("/home/conor".into())?,
         })
     }
 
-    /// runs the application's main loop until the user quits
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         while !self.exit {
             terminal.draw(|frame| self.draw(frame))?;
@@ -42,9 +37,17 @@ impl App {
             Layout::horizontal([Constraint::Percentage(40), Constraint::Percentage(60)])
                 .areas(frame.area());
 
-        self.file_widget.render(frame, file_area);
-        self.player_panel
-            .render(frame, player_area, self.sound_file_player.status());
+        // Have to borrow on a separate line to avoid mixing borrow types in a single statement
+        // Q: Is this avoidable idiomatically?
+        let (list, list_state) = self.files.list_widget();
+        frame.render_stateful_widget(list, file_area, list_state);
+
+        frame.render_widget(
+            PlayerPanel {
+                status: self.sound_file_player.status(),
+            },
+            player_area,
+        );
     }
 
     fn handle_events(&mut self) -> Result<()> {
@@ -62,8 +65,8 @@ impl App {
             KeyCode::Char(' ') => {
                 self.sound_file_player.toggle();
             }
-            // KeyCode::Down => self.file_widget.select_next(),
-            // KeyCode::Up => self.file_widget.select_previous(),
+            KeyCode::Down => self.files.select_next(),
+            KeyCode::Up => self.files.select_previous(),
             KeyCode::Char('c') if modifiers.contains(event::KeyModifiers::CONTROL) => {
                 self.exit = true;
             }

@@ -1,57 +1,59 @@
-use std::path::{Path, PathBuf};
-
-use ratatui::{
-    Frame,
-    layout::Rect,
-    widgets::{Block, ListState, Paragraph},
+use std::{
+    fs,
+    path::{Path, PathBuf},
 };
 
+use ratatui::widgets::ListState;
+
+use super::file_list::FileList;
+
 /// Selectable list of files in a directory.
-pub struct FileManager {
-    root_path: PathBuf,
-    #[allow(dead_code)]
+pub struct FileBrowser {
     files: Vec<PathBuf>,
-}
-
-#[allow(dead_code)]
-impl FileManager {
-    pub fn new(root_path: PathBuf) -> Self {
-        Self {
-            root_path,
-            files: Vec::new(),
-        }
-    }
-
-    pub fn dir(&self) -> &Path {
-        &self.root_path
-    }
-
-    pub fn select_next(&mut self) {}
-
-    pub fn select_previous(&mut self) {}
-
-    pub fn selected_path(&self) -> Option<&Path> {
-        None
-    }
-}
-
-#[allow(dead_code)]
-pub struct FileWidget {
+    root: PathBuf,
     list_state: ListState,
-    file_manager: FileManager,
 }
 
-impl FileWidget {
-    pub fn new(root_path: PathBuf) -> Self {
-        Self {
+impl FileBrowser {
+    pub fn new(root: PathBuf) -> std::io::Result<Self> {
+        let mut browser = Self {
+            files: fs::read_dir(&root)?.map(|e| e.unwrap().path()).collect(),
+            root,
             list_state: ListState::default(),
-            file_manager: FileManager::new(root_path),
-        }
+        };
+        browser.refresh()?;
+        Ok(browser)
     }
 
-    pub fn render(&mut self, frame: &mut Frame, area: Rect) {
-        let block =
-            Block::bordered().title(format!("Files: {}", self.file_manager.root_path.display()));
-        frame.render_widget(Paragraph::new("").block(block), area);
+    pub fn refresh(&mut self) -> std::io::Result<()> {
+        // read dir into self.files, sort, etc.
+        self.list_state.select(Some(0));
+        Ok(())
+    }
+
+    /// Borrow a draw-time widget and its selection state together.
+    pub fn list_widget(&mut self) -> (FileList<'_>, &mut ListState) {
+        (
+            FileList {
+                root: &self.root,
+                files: &self.files,
+            },
+            &mut self.list_state,
+        )
+    }
+
+    pub fn select_next(&mut self) {
+        self.list_state.select_next();
+    }
+    pub fn select_previous(&mut self) {
+        self.list_state.select_previous();
+    }
+
+    #[allow(dead_code)]
+    pub fn selected_path(&self) -> Option<&Path> {
+        self.list_state
+            .selected()
+            .and_then(|idx| self.files.get(idx))
+            .map(|p| p.as_path())
     }
 }

@@ -1,20 +1,18 @@
 use ratatui::{
-    Frame,
+    buffer::Buffer,
     layout::Rect,
     style::Stylize,
     text::{Line, Text},
-    widgets::{Block, Paragraph},
+    widgets::{Block, Paragraph, Widget},
 };
 
 /// Panel showing playback status / controls.
-pub struct PlayerPanel;
+pub struct PlayerPanel<'a> {
+    pub status: &'a str,
+}
 
-impl PlayerPanel {
-    pub fn new() -> Self {
-        Self
-    }
-
-    pub fn render(&self, frame: &mut Frame, area: Rect, status: &str) {
+impl Widget for PlayerPanel<'_> {
+    fn render(self, area: Rect, buf: &mut Buffer) {
         let instructions = Line::from(vec![
             " Pause/Play ".into(),
             "<Space>".blue().bold(),
@@ -24,15 +22,16 @@ impl PlayerPanel {
 
         let body = Text::from(vec![Line::from(vec![
             "Status: ".into(),
-            status.yellow(),
+            self.status.yellow(),
         ])]);
 
-        let paragraph = Paragraph::new(body).centered().block(
-            Block::bordered()
-                .title("Player")
-                .title_bottom(instructions.centered()),
-        );
-
-        frame.render_widget(paragraph, area);
+        Paragraph::new(body)
+            .centered()
+            .block(
+                Block::bordered()
+                    .title("Player")
+                    .title_bottom(instructions.centered()),
+            )
+            .render(area, buf);
     }
 }
