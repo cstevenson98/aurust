@@ -70,6 +70,9 @@ impl App {
             KeyCode::Char('c') if modifiers.contains(event::KeyModifiers::CONTROL) => {
                 self.exit = true;
             }
+            KeyCode::Enter => match self.files.activate_selected()? {
+                _ => {}
+            },
             _ => {}
         }
         Ok(())

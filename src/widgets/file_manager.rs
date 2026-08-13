@@ -1,9 +1,13 @@
 use std::{
+    error,
+    fmt::Error,
     fs,
     path::{Path, PathBuf},
 };
 
 use ratatui::widgets::ListState;
+
+use crate::widgets::file_manager::ActivateResult::Navigated;
 
 use super::file_list::FileList;
 
@@ -12,6 +16,11 @@ pub struct FileBrowser {
     files: Vec<PathBuf>,
     root: PathBuf,
     list_state: ListState,
+}
+
+pub enum ActivateResult {
+    File(PathBuf),
+    Navigated,
 }
 
 impl FileBrowser {
@@ -28,6 +37,9 @@ impl FileBrowser {
     pub fn refresh(&mut self) -> std::io::Result<()> {
         // read dir into self.files, sort, etc.
         self.list_state.select(Some(0));
+        self.files = fs::read_dir(&self.root)?
+            .map(|e| e.unwrap().path())
+            .collect();
         Ok(())
     }
 
@@ -45,8 +57,22 @@ impl FileBrowser {
     pub fn select_next(&mut self) {
         self.list_state.select_next();
     }
+
     pub fn select_previous(&mut self) {
         self.list_state.select_previous();
+    }
+
+    pub fn activate_selected(&mut self) -> std::io::Result<ActivateResult> {
+        let Some(path) = self.selected_path() else {
+            return Err(std::io::Error::other("no selection"));
+        };
+        if path.is_dir() {
+            self.root = path.to_path_buf();
+            self.refresh()?;
+            Ok(ActivateResult::Navigated)
+        } else {
+            Ok(ActivateResult::File(path.to_path_buf()))
+        }
     }
 
     #[allow(dead_code)]
