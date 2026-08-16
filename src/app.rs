@@ -1,12 +1,19 @@
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
 use ratatui::{
-    DefaultTerminal, Frame,
     layout::{Constraint, Layout},
+    DefaultTerminal, Frame,
 };
-use std::io::Result;
+use std::{env, io::Result, path::Path};
 
-use crate::sound_file_player::SoundFilePlayer;
 use crate::widgets::{FileBrowser, PlayerPanel};
+use crate::{sound_file_player::SoundFilePlayer, widgets::file_manager};
+
+fn is_sound_file(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|e| e.to_str()),
+        Some("wav" | "flac" | "mp3" | "ogg")
+    )
+}
 
 pub struct App {
     /// whether the application should exit
@@ -20,7 +27,7 @@ impl App {
         Ok(Self {
             exit: false,
             sound_file_player: SoundFilePlayer::new(None)?,
-            files: FileBrowser::new("/home/conor".into())?,
+            files: FileBrowser::new(env::current_dir()?, is_sound_file)?,
         })
     }
 
@@ -67,10 +74,14 @@ impl App {
             }
             KeyCode::Down => self.files.select_next(),
             KeyCode::Up => self.files.select_previous(),
+            KeyCode::Backspace => self.files.go_up()?,
             KeyCode::Char('c') if modifiers.contains(event::KeyModifiers::CONTROL) => {
                 self.exit = true;
             }
             KeyCode::Enter => match self.files.activate_selected()? {
+                file_manager::ActivateResult::File(path) => {
+                    self.sound_file_player.switch_file(path)?;
+                }
                 _ => {}
             },
             _ => {}
